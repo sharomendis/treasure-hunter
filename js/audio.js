@@ -1,21 +1,20 @@
-// =============================================================
-// audio.js  —  All music & sound effects. Listens to bus events,
-// so the game logic never has to "know" about sounds.
-// =============================================================
+// All music & sound effects. 
+
 import { bus } from "./eventBus.js";
 
 const PATH = "assets/sounds/";
-export const SOUND_FILES = {
+const SOUND_FILES = {
   music: "background_music.mp3", step: "footstep.mp3", whoosh: "jump_whoosh.mp3",
   coin: "coin_collect.mp3", land: "landing.mp3", growl: "monster_growl.mp3",
   groan: "player_groan.mp3", revive: "revive.mp3", bell: "victory_bell.mp3",
   over: "game_over.mp3", beep: "countdown_beep.mp3", go: "go_beep.mp3", click: "button_click.mp3"
 };
-const VOLUME = { music: 0.35, step: 0.25, coin: 0.7, growl: 0.8 };
+const VOLUME = { music: 0.35, step: 0.25, coin: 0.7, growl: 0.8 };   // others use 0.8
 
-const sounds = {};
+const sounds = {}; 
 let muted = false;
 
+// preload every sound game start
 for (const [k, file] of Object.entries(SOUND_FILES)) {
   const a = new Audio(PATH + file);
   a.preload = "auto";
@@ -26,14 +25,16 @@ for (const [k, file] of Object.entries(SOUND_FILES)) {
 
 export function play(name) {
   if (muted || !sounds[name]) return;
-  const a = name === "music" ? sounds[name] : sounds[name].cloneNode(); // clone = overlapping sounds
+  const a = name === "music" ? sounds[name] : sounds[name].cloneNode();
   a.volume = sounds[name].volume;
   a.play().catch(() => {});
 }
+// stop the background music
 export function stopMusic() { sounds.music.pause(); sounds.music.currentTime = 0; }
 export function toggleMute() { muted = !muted; muted ? sounds.music.pause() : null; return muted; }
+export const isMuted = () => muted;   // other sound makers (magicSound.js) respect the mute button
 
-/** "Oh nooo!" voice using the browser's speech engine (plus the groan sound file). */
+// "Oh nooo!" 
 function sayOhNo() {
   play("groan");
   if (muted || !("speechSynthesis" in window)) return;
@@ -42,18 +43,8 @@ function sayOhNo() {
   speechSynthesis.speak(u);
 }
 
-/** Asset check: does every sound file load? (used on the start screen) */
-export function checkSounds() {
-  return Promise.all(Object.entries(SOUND_FILES).map(([k, file]) => new Promise(res => {
-    const a = new Audio();
-    a.oncanplaythrough = () => res({ name: file, ok: true, key: k });
-    a.onerror = () => res({ name: file, ok: false, key: k });
-    a.src = PATH + file; a.load();
-    setTimeout(() => res({ name: file, ok: a.readyState >= 2, key: k }), 4000);
-  })));
-}
 
-// ---- wire sounds to game events (event-driven, low coupling)
+//sounds all
 let lastStep = 0;
 bus.on("input:left", () => play("whoosh"));
 bus.on("input:right", () => play("whoosh"));

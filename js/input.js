@@ -1,16 +1,16 @@
-// =============================================================
-// input.js  —  Turns raw browser events (touch, keys, buttons)
-// into simple game events on the bus. The game never reads the
-// keyboard itself — it only listens for "input:*" events.
-// =============================================================
+// touch, keys, buttons
+
+// keyboard itself it only listens for "input:*" events.
+
 import { bus } from "./eventBus.js";
 
-const SWIPE_MIN = 30; // pixels — small so swipes feel instant
+const SWIPE_MIN = 30; 
 
+// target go to other lange the on-screen HIT button
 export function setupInput(target, hitButton) {
   let sx = 0, sy = 0, tracking = false;
 
-  // ---- touch / mouse swipes (fires as soon as the finger moves far enough = no lag)
+  //touch / mouse swipes 
   const start = (x, y) => { sx = x; sy = y; tracking = true; };
   const move = (x, y) => {
     if (!tracking) return;
@@ -28,7 +28,7 @@ export function setupInput(target, hitButton) {
   window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
   window.addEventListener("mouseup", () => (tracking = false));
 
-  // ---- keyboard (desktop)
+  // keyboard (desktop)
   window.addEventListener("keydown", e => {
     if (e.target.closest?.("input, textarea, select")) return;   // typing an answer is not a game move
     const map = { ArrowLeft: "input:left", a: "input:left", ArrowRight: "input:right", d: "input:right",
@@ -36,6 +36,6 @@ export function setupInput(target, hitButton) {
     if (map[e.key]) { e.preventDefault(); bus.emit(map[e.key]); }
   });
 
-  // ---- on-screen HIT button
+  // on-screen HIT button
   hitButton.addEventListener("pointerdown", e => { e.stopPropagation(); bus.emit("input:hit"); });
 }

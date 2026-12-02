@@ -1,7 +1,7 @@
-// =============================================================
-// scoring.js  —  Server-side copy of the game rules used to check a run.
+
+// scoring.js  —  Server-side copy of the game rules used to check a run
 // Keep in sync with js/levels.js (sunsetSec) and World.result() in js/world.js.
-// =============================================================
+
 export const LEVELS = { 1: { sunsetSec: 75 }, 2: { sunsetSec: 85 }, 3: { sunsetSec: 110 } };
 
 /** Same ranking as the client: winners first (fewest deaths, fastest, most coins), then by score. */
@@ -11,6 +11,7 @@ export function rankRuns(a, b) {
   return (b.score - a.score) || (b.coins - a.coins);
 }
 
+// true if v is a whole number between 0 and max
 const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 
 /** Checks a run sent by the browser. Returns { run } with only known fields, or { error }. */

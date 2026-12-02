@@ -1,6 +1,4 @@
-# Treasure Hunter 🏃‍♂️🔥🧟💎
-
-A phone-first 3-lane runner made with **plain HTML, CSS and JavaScript**, using **Firebase** as the backend
+# Treasure Hunter 🏃‍♂️🔥🧟💎 3-lane runner made with **plain HTML, CSS and JavaScript**, using **Firebase** as the backend
 and the **university Fish API** (https://marcconrad.com/uob/fish) to give the hunter a second life.
 
 ---
@@ -33,7 +31,7 @@ Desktop: arrow keys (or A / D / W), Space or ↓ = HIT.
 ```
 treasure-hunter/
 ├── index.html            Login / sign-up page
-├── game.html             Game page: canvas, HUD, map menu, fish popup, win/lose, asset check
+├── game.html             Game page: canvas, HUD, map menu, fish popup, win/lose, leaderboard
 ├── css/style.css         All styling (golden-hour theme, portrait phone layout)
 ├── js/
 │   ├── firebase-config.js  Your Firebase keys (demo mode until you paste them)
@@ -53,37 +51,9 @@ treasure-hunter/
 ├── firebase.json, firestore.rules   Hosting + database security rules
 ```
 
----
 
-## 3. Run it on your computer (VS Code)
 
-1. Install **VS Code** → https://code.visualstudio.com
-2. Unzip `treasure-hunter.zip`, then in VS Code: **File → Open Folder…** → choose `treasure-hunter`.
-3. Install the extension **Live Server** (Extensions icon → search "Live Server" → Install).
-4. Right-click `index.html` → **Open with Live Server**.
-   (The game uses JavaScript modules, so it must run from a server — double-clicking the file will not work.)
-5. Sign up with any email/password. Until you add Firebase keys the game runs in **demo mode**
-   (accounts and scores saved only in that browser) — good for testing.
 
-### Connect VS Code to Claude (optional)
-1. In VS Code open Extensions, search **"Claude Code"** (publisher: Anthropic) → Install.
-2. Click the Claude icon in the side bar → sign in with your Claude account.
-3. With the `treasure-hunter` folder open you can ask Claude to explain or change any file
-   (e.g. "make level 1 longer" → it will edit `js/levels.js`).
-
----
-
-## 4. Firebase backend (do this once)
-
-1. Go to https://console.firebase.google.com → **Add project** → name it `treasure-hunter` → Create.
-2. **Authentication** → Get started → **Sign-in method** → enable **Email/Password**.
-   Then **Add new provider** → **Google** → Enable → choose a *project support email* → Save.
-   (Google sign-in needs the page opened over `http://localhost` or the hosted `web.app` link, not by double-clicking the file.)
-3. **Firestore Database** → Create database → choose a location → *Start in production mode*.
-4. Firestore → **Rules** tab → paste the contents of `firestore.rules` → **Publish**.
-5. Project settings (⚙) → General → *Your apps* → click **</>** (Web) → register app (no hosting tick needed).
-   Copy the `firebaseConfig` values into `js/firebase-config.js`, replacing every `PASTE_...`.
-6. Reload the page — accounts are now saved online in Firebase.
 
 Data saved:
 * `users/{uid}` → `username, email, unlockedLevel, createdAt`
@@ -96,7 +66,7 @@ Saving runs and the leaderboard go through a small server in `server/`, so playe
 | Route | What it does |
 |---|---|
 | `GET /api/health` | `{ ok: true }` |
-| `GET /api/leaderboard/:level` | Top 3 hunters for level 1–3 (each player's best run) |
+| `GET /api/leaderboard/:level?limit=10` | Top hunters for level 1–3 (each player's best run); `limit` 1–20, default 3 |
 | `POST /api/scores` | Saves a run. Needs `Authorization: Bearer <Firebase ID token>`. The server checks the token, range-checks every number, **recalculates the score**, refuses locked levels, and unlocks the next level on a win. |
 
 Set it up once (free Spark plan, no Firebase CLI needed):
@@ -180,27 +150,19 @@ Then in Firebase → Authentication → Settings → **Authorized domains**, mak
   in localStorage, and the session is kept in localStorage / sessionStorage.
 * The player's name and avatar appear in the menu and on the leaderboard (their virtual identity in the game).
 
-### Other interesting features
-* Pseudo-3D perspective road on a `<canvas>` with a chase camera (no 3D library needed).
-* "Smart" zombies: they look at the hunter's lane and step into it; zombie pairs close the gap you're hiding in,
-  so you must use HIT. They decide only once, so it stays fair.
-* Golden-hour sky that darkens as time runs out, sun with soft bloom, speed lines at high speed,
-  lava drops splashing out of the pit when the hunter falls in, "Ohhh nooo!" bubble + voice.
-* Sunset timer icon with a sinking sun, progress bar with a clock tower, win screen where the tower bell rings as the sun sets.
-* Level unlocking, per-level top-3 leaderboard, score formula with time bonus.
-* **Treasure Vault** (menu → *💰 Vault*, or *Vault* on the win screen): a chest on a stone pedestal bursts open and
-  gold coins rain out (more coins the richer you are). Shows total coins across all runs, chests opened,
-  grand diamond treasures, Fish API rescues and your best score per level. Drawn on a canvas in `js/vault.js`.
-* **Asset check** screen (menu → *Asset check*): confirms every image and sound loads, with ▶ buttons to hear each sound.
-* Works on a phone held upright (swipes) and on desktop (arrow keys).
 
----
+How is your code structured?
+MVC:
 
-## 7. Notes
-* **Sounds used**: background_music (running soundtrack), footstep, jump_whoosh (every swipe), coin_collect (chime),
-  monster_growl (zombie near), player_groan + spoken "Ohhh nooo!" (caught / fell), revive, victory_bell, game_over,
-  countdown_beep, go_beep, button_click.
-* Browsers only allow sound after the first tap — the start screen's swipe/tap unlocks it.
-* If the Fish API popup says it cannot reach the API, check your internet connection and open
-  https://marcconrad.com/uob/fish/api.php in the browser to see if the server is up, then press **Retry**.
-* Tune difficulty in `js/levels.js` (length, sunset seconds, speeds, hearts).
+Model: world.js, levels.js.
+View: renderer.js, hud.js, HTML.
+Controller: main.js, login.js, input.js.
+
+
+
+
+
+The Observer pattern in its publish/subscrib
+
+Explain your database.
+Firestore, a NoSQL document database, with collections users and scores, linked by uid.

@@ -8,16 +8,22 @@
 </head>
 <body class="auth-page">
   <main class="auth-card">
-    <img src="assets/img/avataboyingameplay.png" alt="Treasure hunter boy" class="auth-hero">
-    <h1 class="logo">Treasure Hunter</h1>
-    <p class="tagline">Reach the treasure before the sun goes down!</p>
+    <!-- left side: hero + title -->
+    <div class="auth-side">
+      <img src="assets/img/avataboyingameplay.png" alt="Treasure hunter boy" class="auth-hero">
+      <h1 class="logo">Treasure Hunter</h1>
+      <p class="tagline">Reach the treasure before the sun goes down!</p>
+    </div>
+
+    <!-- right side: forms -->
+    <div class="auth-main">
 
     <div class="tabs">
       <button id="tabLogin" class="tab active">Log in</button>
       <button id="tabSignup" class="tab">Sign up</button>
     </div>
 
-    <!-- LOGIN FORM -->
+     <!-- login FORM -->
     <form id="loginForm" class="form">
       <input id="loginEmail" type="email" placeholder="Email" required autocomplete="email">
       <input id="loginPassword" type="password" placeholder="Password" required autocomplete="current-password">
@@ -31,6 +37,10 @@
       <input id="signupEmail" type="email" placeholder="Email" required autocomplete="email">
       <input id="signupPassword" type="password" placeholder="Password (6+ chars, 1 number)" required autocomplete="new-password">
       <input id="signupConfirm" type="password" placeholder="Confirm password" required autocomplete="new-password">
+      <div class="country-field">
+        <img id="signupFlag" class="flag hidden" alt="">
+        <select id="signupCountry" aria-label="Your country (optional)"><option value="">Loading countries…</option></select>
+      </div>
       <button class="btn primary" type="submit">Create account</button>
     </form>
 
@@ -49,6 +59,7 @@
     </div>
 
     <p id="authMsg" class="msg"></p>
+    </div>
   </main>
   <script type="module" src="js/login.js"></script>
 </body>

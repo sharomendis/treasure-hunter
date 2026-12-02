@@ -1,11 +1,7 @@
-// =============================================================
-// eventBus.js  —  EVENT DRIVEN ARCHITECTURE (Week 3)
-// A tiny publish/subscribe hub. Modules never call each other
-// directly; they "emit" an event and anyone interested "listens".
-//   bus.on("coin", fn)     subscribe
-//   bus.emit("coin", data) publish
-// =============================================================
-const listeners = {};
+// eventBus.js I can get EVENT DRIVEN ARCHITECTURE
+// they "emit" an event and anyone interested "listens".
+
+const listeners = {};   // event name thatlist of functions to call
 
 export const bus = {
   on(name, fn) { (listeners[name] ||= []).push(fn); },
@@ -13,8 +9,3 @@ export const bus = {
   emit(name, data) { (listeners[name] || []).forEach(fn => fn(data)); }
 };
 
-/* Events used in the game
-   input:left / input:right / input:jump / input:hit   (from input.js)
-   coin, jump, land, lavaJumped, zombieDodged, zombieKilled, zombieNear
-   died {cause}, revived, gameWon, gameLost {reason}, tick {state}
-*/

@@ -1,6 +1,6 @@
-// =============================================================
-// levels.js  —  Pure data. Change numbers here to tune the game.
-// =============================================================
+
+//  Pure data. Change numbers here to tune the game.
+
 export const LEVELS = {
   1: { name: "Lava Pits", sunsetSec: 75, length: 900, lava: true, zombies: false,
        backdrop: "level01sreenlavapits.png", crop: 0.86, ground: "#c96a2b", treasure: "Treasure Chest", treasureScale: 1 },

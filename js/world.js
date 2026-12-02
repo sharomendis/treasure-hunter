@@ -1,15 +1,15 @@
-// =============================================================
-// world.js  —  GAME LOGIC ONLY (no drawing, no sound, no DOM).
-// Builds the track, moves the hunter, runs zombie AI, checks
+
+// world.js  —  GAME LOGIC ONLY 
+// Builds the track, moves the hunter, runs zombie , checks
 // collisions and emits events on the bus.
-// =============================================================
+
 import { bus } from "./eventBus.js";
 import { LEVELS, START_SPEED, MAX_SPEED, SPEED_GAIN, MAX_HEARTS } from "./levels.js";
 
 export const JUMP_TIME = 0.75;   // seconds in the air
 const PIT_LEN = 3.2;             // length of a lava pit (world units)
 const HIT_RANGE = 7;             // how far ahead the HIT reaches
-const HIT_COOLDOWN = 0.5;
+const HIT_COOLDOWN = 0.5;        // seconds to wait between two HITs
 
 export class World {
   constructor(levelNo) {
@@ -42,9 +42,11 @@ export class World {
     for (const [e, fn] of Object.entries(this.handlers)) bus.on(e, fn);
   }
 
+  // stop listening for input (called before a new World replaces this one)
   destroy() { for (const [e, fn] of Object.entries(this.handlers)) bus.off(e, fn); }
 
-  // ---------- track generation ----------
+  //  track generation
+  // Places lava pits / zombies along the road with coins in between, and the treasure at the end
   buildTrack() {
     const objs = [], c = this.cfg;
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -74,9 +76,10 @@ export class World {
     return objs;
   }
 
-  // ---------- controls ----------
+  // controls
   changeLane(dir) { if (this.state === "run") this.lane = Math.max(-1, Math.min(1, this.lane + dir)); }
   jump() { if (this.state === "run" && this.jumpT < 0) { this.jumpT = 0; bus.emit("jump"); } }
+  // strike every zombie close in front of the hunter
   hit() {
     if (this.state !== "run" || this.hitT < HIT_COOLDOWN) return;
     this.hitT = 0;
@@ -141,6 +144,7 @@ export class World {
     }
   }
 
+  // Coins are collected, lava / zombies kill the hunter, passed obstacles are counted
   checkCollisions() {
     const h = this.height;
     for (const o of this.objects) {
@@ -165,6 +169,7 @@ export class World {
     }
   }
 
+  // hunter hit something: play the dying animation, then ask the Fish API puzzle
   die(cause, obj) {
     this.state = "dying"; this.dyingT = 0; this.deathCause = cause; this.deaths++;
     this.jumpT = -1;
@@ -179,12 +184,15 @@ export class World {
     this.safeT = 1.5; this.state = "run"; this.fishWins++;
     bus.emit("revived");
   }
+  // wrong fish answer costs a heart; no hearts left = game over
   wrongAnswer() {
     this.hearts--;
     if (this.hearts <= 0) this.lose("Out of hearts!");
   }
+  // end the run as a loss and tell everyone why
   lose(reason) { this.state = "lost"; bus.emit("gameLost", { reason, ...this.result(false) }); }
 
+  // Final stats + score for this run (saved to the database and shown on screen)
   result(won) {
     const timeLeft = Math.max(0, this.cfg.sunsetSec - this.time);
     const s = this.stats;

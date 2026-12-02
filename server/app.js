@@ -1,8 +1,8 @@
-// =============================================================
+
 // app.js  —  Treasure Hunter API (Node.js + Express)
 //
 //   GET  /api/health               -> { ok: true }
-//   GET  /api/leaderboard/:level   -> top 3 hunters for level 1-3 (best run per player)
+//   GET  /api/leaderboard/:level   -> top hunters for level 1-3 (best run per player), ?limit=1-20 (default 3)
 //   POST /api/scores               -> save a run   (needs  Authorization: Bearer <Firebase ID token>)
 //
 // The server is the only thing trusted to write scores:
@@ -10,7 +10,7 @@
 //   * every number is range-checked and the score is recalculated here
 //   * level unlocking happens here too
 // Used by index.js (Firebase Cloud Function) and server.js (run on your own PC).
-// =============================================================
+
 import express from "express";
 import cors from "cors";
 import { validateRun, rankRuns, LEVELS } from "./scoring.js";
@@ -22,6 +22,7 @@ export function createApp(admin) {
   app.disable("x-powered-by");
   app.use(express.json({ limit: "10kb" }));
 
+  // Only these websites may call the API from a browser (CORS)
   const allowed = (process.env.CORS_ORIGINS ||
     "http://localhost:3000,http://localhost:5000,http://127.0.0.1:5500,http://localhost:5500,https://treasure-hunter-cbd8f.web.app,https://treasure-hunter-cbd8f.firebaseapp.com")
     .split(",").map(s => s.trim()).filter(Boolean);
@@ -48,24 +49,28 @@ export function createApp(admin) {
     next();
   }
 
+  // Quick "is the server up?" check
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
+  // Top N for one level: sort all runs, keep each player's best, send only public fields
   app.get("/api/leaderboard/:level", async (req, res, next) => {
     try {
       const level = Number(req.params.level);
       if (!LEVELS[level]) return res.status(400).json({ error: "Level must be 1, 2 or 3." });
+      const limit = Math.min(20, Math.max(1, Math.floor(Number(req.query.limit)) || 3));
       const snap = await db.collection("scores").where("level", "==", level).limit(500).get();
       const best = new Map();
       snap.docs.map(d => d.data()).sort(rankRuns)
         .forEach(r => { if (!best.has(r.uid)) best.set(r.uid, r); });
-      const top = [...best.values()].slice(0, 3).map(r => ({
-        username: r.username, won: r.won, score: r.score, coins: r.coins,
+      const top = [...best.values()].slice(0, limit).map(r => ({
+        username: r.username, country: r.country || null, won: r.won, score: r.score, coins: r.coins,
         deaths: r.deaths, timeSec: r.timeSec, playedAt: r.playedAt
       }));
       res.set("Cache-Control", "no-store").json(top);
     } catch (e) { next(e); }
   });
 
+  // Save a run: check login -> check the numbers -> check the level is unlocked -> save -> unlock next level
   app.post("/api/scores", requireAuth, rateLimit, async (req, res, next) => {
     try {
       const { run, error } = validateRun(req.body);
@@ -77,7 +82,9 @@ export function createApp(admin) {
       if (run.level > (profile.unlockedLevel || 1)) return res.status(403).json({ error: "That level is still locked." });
 
       const username = String(profile.username || req.user.name || (req.user.email || "Hunter").split("@")[0]).slice(0, 24);
-      const row = { uid, username, ...run, playedAt: Date.now() };
+      // country comes from the player's profile (never the request body), only a valid 2-letter code
+      const country = /^[a-z]{2}$/.test(profile.country || "") ? profile.country : null;
+      const row = { uid, username, country, ...run, playedAt: Date.now() };
       const ref = await db.collection("scores").add(row);
 
       let unlockedLevel = profile.unlockedLevel || 1;
@@ -89,6 +96,7 @@ export function createApp(admin) {
     } catch (e) { next(e); }
   });
 
+  // Any other /api address does not exist
   app.use("/api", (_req, res) => res.status(404).json({ error: "Unknown API route." }));
   return app;
 }

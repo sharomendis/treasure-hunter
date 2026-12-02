@@ -1,10 +1,10 @@
-// =============================================================
+
 // vault.js  —  TREASURE VAULT scene (drawing only).
 // A chest on a stone pedestal bursts open and gold coins rain out.
 // Pseudo-3D: every object has world coords (x, y, z) and project()
 // turns them into screen pixels, like renderer.js does for the road.
 //   x = left/right   y = up   z = depth (positive = further away)
-// =============================================================
+
 import { play } from "./audio.js";
 
 const K = 0.42, SKEW = 0.2;               // how far depth moves things up / left on screen
@@ -12,10 +12,11 @@ const R = 170, PH = 55;                   // pedestal radius and height
 const CW = 130, CH = 72, CD = 86;         // chest width, height, depth
 const GRAV = 950, LID_OPEN = 1.95;        // gravity (units/s²), lid open angle (rad)
 
-let cv, ctx, raf = 0, last = 0, t = 0;
-let W = 0, H = 0, S = 1, cx = 0, gy = 0;
+let cv, ctx, raf = 0, last = 0, t = 0;          // canvas, animation frame id, time
+let W = 0, H = 0, S = 1, cx = 0, gy = 0;        // screen size, scale and centre point
 let coins = [], sparks = [], stars = [], lid = 0, toSpawn = 0, spawnRate = 0, nextChime = 0;
 
+// Remember the canvas to draw on (called once at start-up)
 export function initVault(canvas) {
   cv = canvas; ctx = canvas.getContext("2d");
   addEventListener("resize", () => { if (raf) resize(); });
@@ -32,6 +33,7 @@ export function openVault(coinTotal = 0) {
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 
+// Stop the vault animation
 export function closeVault() { cancelAnimationFrame(raf); raf = 0; }
 
 /** Animated count-up for the stat numbers. */
@@ -45,7 +47,7 @@ export function countUp(el, value, ms = 1400) {
   requestAnimationFrame(step);
 }
 
-// ---------------- layout ----------------
+// layout
 function resize() {
   const dpr = Math.min(2, devicePixelRatio || 1);
   W = cv.clientWidth; H = cv.clientHeight;
@@ -56,6 +58,7 @@ function resize() {
     cx = W / 2; gy = H * 0.3; S = Math.min(W / 560, H * 0.42 / 330);
   }
 }
+// project: world (x, y, z) -> screen [x, y]
 const P = (x, y, z) => [cx + (x - z * SKEW) * S, gy - (y + z * K) * S];
 
 // ---------------- update ----------------
@@ -78,6 +81,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
+// a coin shot out of the chest in a random direction
 function newCoin() {
   const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 250;
   return { x: (Math.random() - .5) * 60, y: CH + 4, z: (Math.random() - .5) * 30,
@@ -86,6 +90,7 @@ function newCoin() {
     rest: false, tilt: Math.random() * .55, floor: false };
 }
 
+// gravity + bounce: the coin lands on the pedestal or the floor and then rests
 function moveCoin(c, dt) {
   if (c.rest) return;
   c.vy -= GRAV * dt;
@@ -133,11 +138,13 @@ function draw() {
   drawSparks();
 }
 
+// fill a polygon from a list of [x, y] points
 function poly(pts, fill) {
   ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill();
 }
 
+// eight-sided stone pedestal under the chest
 function drawPedestal() {
   const v = Array.from({ length: 8 }, (_, i) => { const a = (i + .5) * Math.PI / 4; return [R * Math.cos(a), R * Math.sin(a)]; });
   // side faces facing the viewer (front half), lit from the upper left
@@ -154,6 +161,7 @@ function drawPedestal() {
   poly(v.map(([x, z]) => P(x, 0, z)), top);
 }
 
+// spotlight beam shining down on the chest
 function drawBeam() {
   const [bx, by] = P(0, CH + 120, 0);
   const g = ctx.createLinearGradient(0, 0, 0, by);
@@ -163,6 +171,7 @@ function drawBeam() {
   ctx.beginPath(); ctx.ellipse(bx, by, 58 * S, 14 * S, 0, 0, Math.PI * 2); ctx.fill();
 }
 
+// the treasure chest with its opening lid
 function drawChest() {
   const shake = t < 0.7 ? Math.sin(t * 55) * 3 * Math.min(1, t * 2) : 0;
   const Q = (x, y, z) => { const p = P(x, y, z); p[0] += shake * S; return p; };
@@ -202,6 +211,7 @@ function drawChest() {
   if (lid < 1.95) poly(L(edge(x0), edge(x1), off(edge(x1)), off(edge(x0))), "#e09a1c");    // lid front strip
 }
 
+// one gold coin (spinning in the air, flat when resting)
 function drawCoin(c) {
   const [x, y] = P(c.x, c.y, c.z), r = c.r * S;
   let rx, ry;
@@ -214,6 +224,7 @@ function drawCoin(c) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
 }
 
+// shadow under a flying coin (smaller and lighter the higher it is)
 function drawShadow(c) {
   const surf = Math.hypot(c.x, c.z) < R - 8 ? 0 : -PH;
   const [x, y] = P(c.x, surf, c.z), k = Math.max(.15, 1 - (c.y - surf) / 500);
@@ -221,6 +232,7 @@ function drawShadow(c) {
   ctx.beginPath(); ctx.ellipse(x, y, c.r * S * k, c.r * K * S * k, 0, 0, Math.PI * 2); ctx.fill();
 }
 
+// glowing sparks rising from the open chest
 function drawSparks() {
   ctx.globalCompositeOperation = "lighter";
   sparks.forEach(s => {

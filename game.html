@@ -10,7 +10,7 @@
 </head>
 <body class="game-page">
 
-  <!-- ============ GAME CANVAS + HUD ============ -->
+  <!-- GAME CANVAS + HUD -->
   <div id="stage">
     <canvas id="game"></canvas>
 
@@ -50,13 +50,17 @@
     <div id="countdown" class="countdown hidden">3</div>
   </div>
 
-  <!-- ============ LEVEL MAP / MENU ============ -->
+  <!-- LEVEL MAP / MENU -->
   <section id="menu" class="overlay menu">
     <header class="menu-top">
-      <img src="assets/img/avatar_boy.png" class="avatar" alt="">
-      <div><b id="playerName">Player</b><br><small id="modeText"></small></div>
+      <img id="playerAvatar" src="assets/img/avatar_boy.png" class="avatar" alt="" title="Your avatar by DiceBear">
+      <div><b id="playerName">Player</b>
+        <button id="countryBtn" class="flag-btn" type="button" aria-label="Choose your country">
+          <img id="myFlag" class="flag hidden" alt=""><span id="noFlag">🌍</span>
+        </button><br><small id="modeText"></small></div>
+      <button id="guideBtn" class="btn small" title="Read the welcome scroll again">📜 Guide</button>
       <button id="vaultBtn" class="btn small">💰 Vault</button>
-      <button id="assetBtn" class="btn small">Asset check</button>
+      <button id="leaderBtn" class="btn small">🏆 Leaderboard</button>
       <button id="logoutBtn" class="btn small ghost">Log out</button>
     </header>
     <h1 class="logo">Treasure Hunter</h1>
@@ -78,7 +82,27 @@
     </div>
   </section>
 
-  <!-- ============ FISH API REVIVE ============ -->
+<!-- COUNTRY PICKER (flag shown on the leaderboard) -->
+  <section id="countryModal" class="overlay hidden">
+    <div class="panel">
+      <h2>Your country</h2>
+      <p>Your flag appears next to your name on the leaderboard for your next runs.</p>
+      <form id="countryForm" class="form">
+        <div class="country-field">
+          <img id="countryPreview" class="flag hidden" alt="">
+          <select id="countrySelect" aria-label="Your country"></select>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" type="submit">Save</button>
+          <button class="btn ghost" type="button" id="closeCountry">Cancel</button>
+        </div>
+      </form>
+      <p id="countryMsg" class="msg"></p>
+      <p class="small">Country list: flagcdn.com · Flags: REST Countries flag server</p>
+    </div>
+  </section>
+
+  <!-- FISH API REVIVE -->
   <section id="fishModal" class="overlay hidden">
     <div class="panel">
       <h2>Second chance!</h2>
@@ -94,7 +118,7 @@
     </div>
   </section>
 
-  <!-- ============ WIN SCREEN (bell rings as the sun goes down) ============ -->
+  <!-- WIN SCREEN (bell rings as the sun goes down) -->
   <section id="winScreen" class="overlay hidden">
     <div class="panel win">
       <div class="sunset-scene">
@@ -112,12 +136,13 @@
       <div class="btn-row">
         <button id="nextBtn" class="btn primary">Next level</button>
         <button class="btn ghost toVault">Vault</button>
+        <button class="btn ghost toLeader">🏆</button>
         <button class="btn ghost toMenu">Map</button>
       </div>
     </div>
   </section>
 
-  <!-- ============ TREASURE VAULT (your hoard across all runs) ============ -->
+  <!-- TREASURE VAULT (your hoard across all runs) -->
   <section id="vaultScreen" class="vault hidden">
     <canvas id="vaultCanvas"></canvas>
     <div class="vault-card">
@@ -136,25 +161,150 @@
     </div>
   </section>
 
-  <!-- ============ LOSE SCREEN ============ -->
+  <!-- LOSE SCREEN -->
   <section id="loseScreen" class="overlay hidden">
     <div class="panel">
       <h2 id="loseTitle">The sun has set!</h2>
       <div id="loseStats" class="stats"></div>
       <div class="btn-row">
         <button id="retryBtn" class="btn primary">Try again</button>
+        <button class="btn ghost toLeader">🏆</button>
         <button class="btn ghost toMenu">Map</button>
       </div>
     </div>
   </section>
 
-  <!-- ============ ASSET CHECK (images + sounds) ============ -->
-  <section id="assetScreen" class="overlay hidden">
+  <!-- FULL LEADERBOARD (top 10 per level + your best run) -->
+  <section id="leaderScreen" class="overlay hidden">
     <div class="panel wide">
-      <h2>Asset check</h2>
-      <p class="small">Every image and sound the game uses. Tap ▶ to hear a sound.</p>
-      <div class="asset-cols"><ul id="imgList"></ul><ul id="sndList"></ul></div>
-      <button class="btn primary" id="closeAssets">Close</button>
+      <h2>🏆 Leaderboard</h2>
+      <div class="tabs" id="lbTabs">
+        <button class="tab active" data-level="1">Lava Pits</button>
+        <button class="tab" data-level="2">Zombies</button>
+        <button class="tab" data-level="3">Grand Treasure</button>
+      </div>
+      <ol id="lbList" class="lb-list"><li>Loading…</li></ol>
+      <div id="lbMine" class="lb-mine"></div>
+      <p class="small">Treasure finders first (fewest lives lost, then fastest time), then everyone else by score. Each hunter's best run counts.</p>
+      <button class="btn primary" id="closeLeader">Back to map</button>
+    </div>
+  </section>
+
+  <!-- WELCOME SCROLL (first visit) — logic in js/welcome.js, sound in js/magicSound.js -->
+  <section id="welcome" class="welcome hidden" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
+    <div class="wl-backdrop"></div>
+    <div id="wlMotes" class="wl-motes" aria-hidden="true"></div>
+
+    <div class="wl-stage">
+      <!-- Sol, the sun: the guide AND the level timer (the treasure vanishes when Sol sets) -->
+      <figure class="wl-guide" aria-hidden="true">
+        <svg class="sol" viewBox="0 0 200 230">
+          <defs>
+            <radialGradient id="solFace" cx="38%" cy="32%" r="75%">
+              <stop offset="0" stop-color="#fff6c4"/><stop offset=".45" stop-color="#ffc94a"/><stop offset="1" stop-color="#f08a1c"/>
+            </radialGradient>
+            <radialGradient id="solGlow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffb43a" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="100" cy="118" r="98" fill="url(#solGlow)"/>
+          <g class="sol-rays" fill="#ffc84d">
+            <path d="M100 20 L108 52 L92 52Z"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(30 100 118)"/>
+            <path d="M100 20 L108 52 L92 52Z" transform="rotate(60 100 118)"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(90 100 118)"/>
+            <path d="M100 20 L108 52 L92 52Z" transform="rotate(120 100 118)"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(150 100 118)"/>
+            <path d="M100 20 L108 52 L92 52Z" transform="rotate(180 100 118)"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(210 100 118)"/>
+            <path d="M100 20 L108 52 L92 52Z" transform="rotate(240 100 118)"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(270 100 118)"/>
+            <path d="M100 20 L108 52 L92 52Z" transform="rotate(300 100 118)"/><path d="M100 20 L108 52 L92 52Z" transform="rotate(330 100 118)"/>
+          </g>
+          <circle cx="100" cy="118" r="60" fill="url(#solFace)" stroke="#e07b14" stroke-width="3"/>
+          <ellipse cx="70" cy="132" rx="11" ry="7" fill="#ff7f5c" opacity=".5"/><ellipse cx="130" cy="132" rx="11" ry="7" fill="#ff7f5c" opacity=".5"/>
+          <g class="sol-eyes" fill="#3a2214">
+            <ellipse cx="80" cy="112" rx="6.5" ry="8.5"/><ellipse cx="120" cy="112" rx="6.5" ry="8.5"/>
+            <circle cx="82.5" cy="108.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="108.5" r="2.4" fill="#fff"/>
+          </g>
+          <path d="M72 98 Q80 92 88 97 M112 97 Q120 92 128 98" stroke="#a0521a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g class="sol-mouth"><path d="M86 134 Q100 150 114 134 Q100 141 86 134Z" fill="#8a3412"/></g>
+          <!-- explorer hat -->
+          <g transform="rotate(-9 100 64)">
+            <ellipse cx="100" cy="66" rx="52" ry="10" fill="#6e4122"/>
+            <path d="M70 66 Q70 30 100 28 Q130 30 130 66Z" fill="#9b6236"/>
+            <path d="M71 56 Q100 62 129 56 L130 64 Q100 70 70 64Z" fill="#3d2616"/>
+            <path d="M124 58 Q146 36 140 20 Q132 40 120 56Z" fill="#d94a2b"/>
+          </g>
+          <!-- spyglass -->
+          <g transform="rotate(-28 160 176)">
+            <rect x="132" y="170" width="52" height="12" rx="3" fill="#b5822e"/><rect x="176" y="167" width="14" height="18" rx="3" fill="#8a5d1c"/>
+            <rect x="140" y="170" width="4" height="12" fill="#e8c56a"/>
+          </g>
+        </svg>
+        <figcaption>Sol<small>keeper of the sunset</small></figcaption>
+      </figure>
+
+      <div class="wl-scroll">
+        <div class="wl-roller top"></div>
+        <div class="wl-body">
+          <div class="wl-inner">
+            <div class="wl-paper">
+              <button id="wlClose" class="wl-close" type="button" aria-label="Close the welcome scroll">✕</button>
+              <h2 id="wlTitle" class="wl-title">Welcome, Hunter</h2>
+              <svg class="wl-rule" viewBox="0 0 300 12" aria-hidden="true"><path d="M0 6 H130 M170 6 H300" stroke="#b08a4a" stroke-width="1.5"/><path d="M150 0 L158 6 L150 12 L142 6Z" fill="#c9962c"/><circle cx="134" cy="6" r="2" fill="#c9962c"/><circle cx="166" cy="6" r="2" fill="#c9962c"/></svg>
+              <p class="wl-text">Hello, <b id="wlName">Hunter</b>! I'm Sol, the old sun over these islands.
+                Past the lava pits and the zombie wasteland lies a treasure chest, but it only shows itself
+                while I'm still in the sky.</p>
+              <p class="wl-text">Pack your four tools before you go. Tap each one to learn its secret.</p>
+
+              <div class="wl-tools">
+                <button class="wl-tool" type="button" data-tool="map" aria-pressed="false">
+                  <span class="wl-medal"><img src="assets/img/map.png" alt="" class="wl-map"></span>Map
+                </button>
+                <button class="wl-tool" type="button" data-tool="coins" aria-pressed="false">
+                  <span class="wl-medal"><img src="assets/img/coin.png" alt="" class="wl-coin"><img src="assets/img/coin.png" alt="" class="wl-coin two"></span>Coins
+                </button>
+                <button class="wl-tool" type="button" data-tool="fish" aria-pressed="false">
+                  <span class="wl-medal"><svg viewBox="0 0 64 64" aria-hidden="true">
+                    <path d="M10 32 Q24 14 42 22 Q50 26 54 32 Q50 38 42 42 Q24 50 10 32Z" fill="#f28c38"/>
+                    <path d="M14 32 Q4 22 2 18 Q6 32 2 46 Q4 42 14 32Z" fill="#e0662a"/>
+                    <path d="M28 22 Q32 14 40 18 Q34 20 32 24Z" fill="#e0662a"/>
+                    <path d="M22 30 Q30 38 40 34" stroke="#fff3d0" stroke-width="2" fill="none" opacity=".7"/>
+                    <circle cx="45" cy="29" r="3" fill="#2a1a10"/><circle cx="46" cy="28" r="1" fill="#fff"/>
+                    <circle cx="56" cy="18" r="3" fill="none" stroke="#6bb6e0" stroke-width="1.5"/><circle cx="52" cy="10" r="2" fill="none" stroke="#6bb6e0" stroke-width="1.5"/>
+                  </svg></span>Fish charm
+                </button>
+                <button class="wl-tool" type="button" data-tool="sun" aria-pressed="false">
+                  <span class="wl-medal"><svg viewBox="0 0 64 64" aria-hidden="true">
+                    <rect x="14" y="6" width="36" height="6" rx="2" fill="#7a4a26"/><rect x="14" y="52" width="36" height="6" rx="2" fill="#7a4a26"/>
+                    <path d="M19 12 H45 Q45 26 34 32 Q45 38 45 52 H19 Q19 38 30 32 Q19 26 19 12Z" fill="#e8f3f7" stroke="#9fb7c0" stroke-width="1.5"/>
+                    <path d="M24 18 H40 Q38 25 32 29 Q26 25 24 18Z" fill="#f2c04a"/>
+                    <path d="M22 51 Q32 40 42 51Z" fill="#f2c04a"/><path d="M32 30 V44" stroke="#f2c04a" stroke-width="1.5" stroke-dasharray="2 2"/>
+                    <circle cx="51" cy="13" r="7" fill="#ffb43a"/><path d="M51 2 V4 M51 22 V24 M40 13 H42 M60 13 H62" stroke="#ffb43a" stroke-width="2" stroke-linecap="round"/>
+                  </svg></span>Sun clock
+                </button>
+              </div>
+
+              <p id="wlTip" class="wl-tip" aria-live="polite">Tap a tool to learn its secret.</p>
+
+              <div class="wl-footer">
+                <img src="assets/img/treasure-charm.png" alt="The treasure chest you are hunting" class="wl-chest">
+                <button id="wlBegin" class="btn primary wl-begin" type="button">Begin the hunt</button>
+              </div>
+              <p id="wlCredit" class="wl-credit"></p>
+            </div>
+          </div>
+        </div>
+        <div class="wl-roller bottom"></div>
+
+        <button id="wlSeal" class="wl-seal" type="button" aria-label="Break the seal to open the scroll">
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <g fill="#a8231f">
+              <circle cx="40" cy="40" r="27"/><circle cx="40" cy="13" r="7"/><circle cx="59" cy="21" r="7"/><circle cx="67" cy="40" r="7"/>
+              <circle cx="59" cy="59" r="7"/><circle cx="40" cy="67" r="7"/><circle cx="21" cy="59" r="7"/><circle cx="13" cy="40" r="7"/><circle cx="21" cy="21" r="7"/>
+            </g>
+            <circle cx="40" cy="40" r="19" fill="none" stroke="#781410" stroke-width="2.5"/>
+            <circle cx="40" cy="35" r="5" fill="#781410"/><path d="M37 38 L43 38 L45 51 L35 51Z" fill="#781410"/>
+            <ellipse cx="31" cy="27" rx="7" ry="4" fill="#fff" opacity=".22" transform="rotate(-30 31 27)"/>
+          </svg>
+        </button>
+        <p class="wl-hint">Tap the seal to open the scroll</p>
+        <div id="wlSparks" class="wl-sparks" aria-hidden="true"></div>
+      </div>
     </div>
   </section>
 

@@ -1,12 +1,7 @@
-// =============================================================
-// setup.js  —  One-time Firebase setup for the score server:   npm run setup
-//   1. creates .env from .env.example
-//   2. finds the service-account key (opens the Firebase page and waits for the download)
-//      and moves it to server/serviceAccountKey.json
-//   3. checks the server can reach Firestore
-//   4. publishes ../firestore.rules to Firebase
-// Safe to run again at any time.
-// =============================================================
+
+// setup.js  —  One-time Firebase setup for the score server
+
+
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +19,7 @@ const KEY_PAGE = `https://console.firebase.google.com/project/${PROJECT}/setting
 const step = (n, msg) => console.log(`\n[${n}/4] ${msg}`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// true if the file is a real service-account key for this project
 function isKey(file) {
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -31,7 +27,7 @@ function isKey(file) {
   } catch { return false; }
 }
 
-/** Newest "<project>-firebase-adminsdk-*.json" in Downloads that is a valid key, or null. */
+
 function findDownloadedKey(since = 0) {
   if (!fs.existsSync(DOWNLOADS)) return null;
   return fs.readdirSync(DOWNLOADS)
@@ -41,6 +37,7 @@ function findDownloadedKey(since = 0) {
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
 }
 
+// open a web page in the default browser (Windows / Mac / Linux)
 function openBrowser(url) {
   const cmd = process.platform === "win32" ? `start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;
   exec(cmd);
@@ -52,6 +49,7 @@ function moveKey(from) {
   catch { fs.copyFileSync(from, KEY); fs.unlinkSync(from); }
 }
 
+// Make sure serviceAccountKey.json exists: use one already here, one in Downloads, or wait for a new download
 async function getKey() {
   if (isKey(KEY)) return console.log("    ✔ serviceAccountKey.json already in place");
   const existing = findDownloadedKey();
@@ -71,6 +69,7 @@ async function getKey() {
   throw new Error("No key downloaded. Run  npm run setup  again when ready.");
 }
 
+// ---- run the 4 setup steps in order ----
 try {
   step(1, "Creating .env");
   if (fs.existsSync(ENV)) console.log("    ✔ .env already exists");

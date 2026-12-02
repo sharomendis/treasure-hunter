@@ -1,16 +1,15 @@
-// =============================================================
-// hud.js  —  The on-screen interface (DOM). Only updates text and
-// bars; it listens to bus events and never changes game rules.
-// =============================================================
+// Only updates text and bars
 import { bus } from "./eventBus.js";
 import { MAX_HEARTS } from "./levels.js";
 
 const $ = id => document.getElementById(id);
 
+// make the coin counter "pop" each time a coin is collected
 export function setupHud() {
   bus.on("coin", () => pop($("coinBox")));
 }
 
+// refresh progress bar, coins, timer, sun position and hearts 
 export function updateHud(w) {
   const p = Math.min(1, w.dist / w.cfg.length);
   $("progressFill").style.width = (p * 100) + "%";
@@ -25,4 +24,5 @@ export function updateHud(w) {
   $("hearts").textContent = "❤".repeat(w.hearts) + "♡".repeat(Math.max(0, MAX_HEARTS - w.hearts));
 }
 
+// restart the CSS "pop" animation on an element
 function pop(el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }

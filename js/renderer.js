@@ -1,7 +1,7 @@
-// =============================================================
+
 // renderer.js  —  DRAWING ONLY. Reads the World and paints a
 // pseudo-3D (perspective) scene on a <canvas>. No game rules here.
-// =============================================================
+
 import { bus } from "./eventBus.js";
 
 const LANE = 1.6;      // lane width in world units
@@ -9,7 +9,9 @@ const CAM_BACK = 6;    // chase camera: this far behind ...
 const CAM_H = 3.6;     // ... and this high above the hunter
 const VIEW = 85;       // how far we can see
 
-const IMG = {};
+const IMG = {};   // loaded images, by file name
+
+/** Load images from assets/img; resolves with { name, ok } for each one. */
 export function loadImages(names) {
   return Promise.all(names.map(n => new Promise(res => {
     const im = new Image();
@@ -32,6 +34,7 @@ export class Renderer {
     bus.on("land", () => this.world && this.burst(this.world.x * LANE, 0.05, this.world.dist, "#e8c48a", 8, 2));
   }
 
+  // match the canvas size to the screen (sharp on high-DPI phones)
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.W = this.c.clientWidth; this.H = this.c.clientHeight;
@@ -49,6 +52,7 @@ export class Renderer {
     return { x: this.W / 2 - this.world.x * LANE * s * 0.35 + x * s, y: this.horizon + (CAM_H - y) * s, s };
   }
 
+  // spawn n little particles at a world position (coin sparkle, splash, ...)
   burst(x, y, z, color, n, power) {
     for (let i = 0; i < n; i++) this.particles.push({
       x, y, z, vx: (Math.random() - 0.5) * power, vy: Math.random() * power * 1.4, vz: (Math.random() - 0.3) * power,
@@ -56,6 +60,7 @@ export class Renderer {
     });
   }
 
+  // death effect: lava splash or red flash for a zombie
   onDied({ cause, obj }) {
     const w = this.world;
     if (cause === "lava") { // lava splashes up like drops all around the pit
@@ -63,7 +68,8 @@ export class Renderer {
     } else { this.flash = 0.6; this.burst(w.x * LANE, 1, w.dist, "#b02020", 12, 3); }
   }
 
-  // ---------------------------------------------------------
+  
+  // Draw one full frame, back to front
   draw(world, dt) {
     this.world = world;
     const { ctx, W, H } = this;
@@ -78,6 +84,7 @@ export class Renderer {
     this.drawEffects(world, p, dt);
   }
 
+  // sky gradient, level backdrop image and the setting sun
   drawSky(p) {
     const { ctx, W, horizon } = this;
     const bg = IMG[this.world.cfg.backdrop];
@@ -104,6 +111,7 @@ export class Renderer {
     ctx.restore();
   }
 
+  // ground, striped road and lane lines
   drawGround(p) {
     const { ctx, W, H, horizon } = this, w = this.world;
     ctx.fillStyle = mix(shade(w.cfg.ground, -25), "#2a1a24", p * 0.6);
@@ -145,6 +153,7 @@ export class Renderer {
     }
   }
 
+  // lava pits, coins, zombies and treasure — far ones first so near ones cover them
   drawObjects(w) {
     const ctx = this.ctx, t = w.time;
     const list = w.objects.filter(o => o.z - w.dist > (o.type === "lava" ? -CAM_BACK + 1 : -2) && o.z - w.dist < VIEW)
@@ -202,6 +211,7 @@ export class Renderer {
     }
   }
 
+  // the player: running, jumping, sinking in lava or falling over
   drawHunter(w) {
     const ctx = this.ctx;
     let y = w.height, sink = 0, tilt = 0;
@@ -232,6 +242,7 @@ export class Renderer {
     if ((w.state === "dying" || w.state === "puzzle") && w.deathCause) speech(ctx, pr.x, pr.y - pr.s * 2.1, "Ohhh nooo!", pr.s);
   }
 
+  // move particles with gravity and draw them; old ones are removed
   drawParticles(dt) {
     const ctx = this.ctx;
     this.particles = this.particles.filter(q => (q.life -= dt) > 0);
@@ -245,6 +256,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  // screen-wide effects drawn on top: speed lines, dusk vignette, damage flash
   drawEffects(w, p, dt) {
     const { ctx, W, H, horizon } = this;
     this.swing = Math.max(0, this.swing - dt);
@@ -268,9 +280,8 @@ export class Renderer {
   }
 }
 
-// ================= drawing helpers =================
-/** The hunter seen from behind. Same outfit in every frame:
-    tan hat, orange windbreaker, khaki cargo shorts, white sneakers, brown parcel on his back. */
+// drawing helpers 
+
 function drawBoy(ctx, k, phase, air) {
   ctx.save(); ctx.scale(k, k); // 100 units = 1 world unit; feet at (0,0)
   const sw = air ? 0.6 : Math.sin(phase), lw = 13;
@@ -299,6 +310,7 @@ function drawBoy(ctx, k, phase, air) {
   ctx.restore();
 }
 
+// one roadside decoration: rock, dead tree or gravestone
 function drawProp(ctx, kind, x, y, s, seed) {
   ctx.save(); ctx.translate(x, y);
   if (kind === "rock") {
@@ -318,6 +330,7 @@ function drawProp(ctx, kind, x, y, s, seed) {
   ctx.restore();
 }
 
+// clock tower next to the treasure
 function drawTower(ctx, x, y, s) {
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = "#7b5a43"; ctx.fillRect(-s * 0.7, -s * 6, s * 1.4, s * 6);
@@ -329,10 +342,12 @@ function drawTower(ctx, x, y, s) {
   ctx.restore();
 }
 
+// small helpers: shapes, colours and a pseudo-random number from a seed
 function diamond(ctx, x, y, r) {
   ctx.fillStyle = "#9ff3ff"; ctx.beginPath();
   ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.7, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.7, y); ctx.fill();
 }
+// white speech bubble with red text above the hunter
 function speech(ctx, x, y, text, s) {
   const fs = Math.max(14, Math.min(28, s * 0.4));
   ctx.font = `800 ${fs}px system-ui, sans-serif`;
@@ -344,7 +359,10 @@ function shadow(ctx, x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath
 function quad(ctx, a, b, c, d) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill(); }
 function lerpP(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+// same n always gives the same 0..1 value (so the scenery stays put)
 function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
 function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+// blend colour a into b (t = 0..1)
 function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; }
+// make a colour lighter (+amt) or darker (-amt)
 function shade(c, amt) { const A = hex(c).map(v => Math.max(0, Math.min(255, v + amt))); return "#" + A.map(v => v.toString(16).padStart(2, "0")).join(""); }
