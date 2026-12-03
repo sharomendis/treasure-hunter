@@ -1,12 +1,3 @@
-// welcome.js  —  One job: the WELCOME SCROLL a player sees on their first visit.
-// Sol (the sun, who is also the level timer) greets the player, the wax seal is broken
-// (magical sound from the Freesound API, or a Web Audio chime), and the player taps four "hunter's tools"
-// to learn how the game works.
-//
-// Low coupling: this file only knows about the DOM, sounds and the event bus. It does NOT save
-// anything — main.js decides *when* to show it and db.js remembers that it was seen.
-// Events in:  click (seal, tools, close, begin), keydown (Escape)
-// Events out: bus "welcome:opened", "welcome:tool", "welcome:done"
 
 import { bus } from "./eventBus.js";
 import { play } from "./audio.js";

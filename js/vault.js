@@ -1,9 +1,6 @@
 
-// vault.js  —  TREASURE VAULT scene (drawing only).
-// A chest on a stone pedestal bursts open and gold coins rain out.
-// Pseudo-3D: every object has world coords (x, y, z) and project()
-// turns them into screen pixels, like renderer.js does for the road.
-//   x = left/right   y = up   z = depth (positive = further away)
+// TREASURE VAULT scene
+
 
 import { play } from "./audio.js";
 

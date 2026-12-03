@@ -1,15 +1,6 @@
 
-// app.js  —  Treasure Hunter API (Node.js + Express)
-//
-//   GET  /api/health               -> { ok: true }
-//   GET  /api/leaderboard/:level   -> top hunters for level 1-3 (best run per player), ?limit=1-20 (default 3)
-//   POST /api/scores               -> save a run   (needs  Authorization: Bearer <Firebase ID token>)
-//
-// The server is the only thing trusted to write scores:
-//   * who the player is comes from the verified Firebase token, never from the request body
-//   * every number is range-checked and the score is recalculated here
-//   * level unlocking happens here too
-// Used by index.js (Firebase Cloud Function) and server.js (run on your own PC).
+//  Treasure Hunter API (Node.js + Express)
+
 
 import express from "express";
 import cors from "cors";

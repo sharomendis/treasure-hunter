@@ -1,14 +1,7 @@
-// magicSound.js  —  One job: the magical sound when the welcome scroll opens.
-//
-// INTEROPERABILITY: the browser calls the Freesound API directly (https://freesound.org/docs/api/)
-//   GET https://freesound.org/apiv2/search/?query=magic chime sparkle&filter=...&fields=...&token=KEY
-//   → JSON { results: [ { name, username, license, url, previews: { "preview-hq-mp3": "https://cdn.freesound.org/..." } } ] }
-// We pick one result at random and play its MP3 preview with an <audio> element.
-//
-// Fallback: no key, no internet, or Freesound down → a chime synthesised with the Web Audio API.
-//
-// ⚠ KNOWN WEAKNESS (say this in the video): this key is in browser code, so anyone can read it in DevTools.
-//   Better design: our own server calls Freesound and keeps the key secret (a "proxy").
+// the magical sound when the welcome scroll opens.
+
+
+
 
 import { isMuted } from "./audio.js";
 

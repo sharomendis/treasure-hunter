@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Treasure Hunter: Firestore security rules
+//   users/{uid}   one profile per player (username, email, unlockedLevel, country, welcomed)
+//   scores/{id}   one document per finished run (used for the leaderboard)
+// The Express server (server/app.js) uses the Admin SDK, which skips these rules,
+// so they only limit what the browser can do directly.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // ---------------- player profiles ----------------
+    match /users/{uid} {
+      // A player can only see their own profile
+      allow read: if isOwner(uid);
+
+      // Sign-up: a new profile always starts at level 1
+      allow create: if isOwner(uid)
+        && (!('unlockedLevel' in request.resource.data) || request.resource.data.unlockedLevel == 1);
+
+      // Later changes: only country, welcomed and unlockedLevel.
+      // unlockedLevel may only go up, and never past level 3.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['country', 'welcomed', 'unlockedLevel'])
+        && (!('unlockedLevel' in request.resource.data)
+            || (request.resource.data.unlockedLevel is int
+                && request.resource.data.unlockedLevel >= resource.data.get('unlockedLevel', 1)
+                && request.resource.data.unlockedLevel <= 3));
+
+      allow delete: if false;
+    }
+
+    // ---------------- scores / leaderboard ----------------
+    match /scores/{scoreId} {
+      // Any logged-in player can read scores (the leaderboard)
+      allow read: if signedIn();
+
+      // A player can only add a score under their own uid, for a real level
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1 && request.resource.data.level <= 3
+        && request.resource.data.score is number && request.resource.data.score >= 0
+        && request.resource.data.won is bool;
+
+      // Nobody can edit or delete a score (no cheating)
+      allow update, delete: if false;
+    }
+
+    // Everything else is closed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-// main.js is the Controller for game.html. Connects the modules:
+// Controller for game.html. Connects the modules:
 //   auth (identity)  world (rules)  renderer (drawing)  hud (UI)
 //  audio (sound)    fishApi (external API)  db (scores)
 // so this all modules talk through the event bus, so each stays simple
@@ -110,7 +110,7 @@ function boardRow(r, i) {
     <span>${r.timeSec}s · ${r.deaths} lives lost · ${r.coins} coins · ${r.score} pts</span></li>`;
 }
 
-// ---------------- full leaderboard screen (top 10 + your best run) ----------------
+//  full leaderboard screen (top 10 + your best run) 
 let leaderLevel = 1;
 async function openLeader(level = leaderLevel) {
   play("click"); stopMusic();
@@ -163,8 +163,8 @@ $("nextBtn").addEventListener("click", () => { play("click"); startLevel(Math.mi
 
 
 
-// ---------------- country flag (country API) ----------------
-/** Show the player's flag (or a globe if none chosen) on the menu button. */
+// country flag (country API) 
+
 async function showMyFlag() {
   const has = isCountryCode(user.country);
   show("myFlag", has); show("noFlag", !has);
@@ -282,7 +282,7 @@ $("fishForm").addEventListener("submit", e => {
   }
 });
 
-// ---------------- win / lose ----------------
+// -win / lose 
 // Level finished: show the win screen and save the run
 bus.on("gameWon", async r => {
   show("hitBtn", false);
@@ -293,13 +293,14 @@ bus.on("gameWon", async r => {
   setTimeout(() => show("winScreen"), 700);
   await save(r, "winStats");
 });
-// Run over (sunset or out of hearts): show the lose screen and save the run
+
+
 bus.on("gameLost", async r => {
   show("hitBtn", false); show("fishModal", false);
   $("loseTitle").textContent = r.reason;
   $("loseStats").innerHTML = statsHtml(r);
   setTimeout(() => show("loseScreen"), 500);
-  const { reason, ...run } = r;                                  // Firestore does not accept undefined fields
+  const { reason, ...run } = r;                               
   await save(run, "loseStats");
 });
 
@@ -312,7 +313,7 @@ function statsHtml(r) {
     row("💀", "Lives lost", r.deaths) + row("🐟", "Fish API wins", `${r.fishWins} of ${r.fishTries}`);
 }
 
-// ---------------- treasure vault: everything this player has hoarded ----------------
+// treasure vault: everything this player has hoarded 
 let vaultCoins = 0;
 /** Open the vault screen: add up all of this player's runs and play the chest animation. */
 async function showVault() {
