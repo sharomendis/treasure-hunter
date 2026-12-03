@@ -144,6 +144,19 @@ document.querySelectorAll(".lvl").forEach(b => b.addEventListener("click", () =>
 }));
 $("logoutBtn").addEventListener("click", async () => { await logout(); location.href = "index.html"; });
 $("muteBtn").addEventListener("click", () => { $("muteBtn").textContent = toggleMute() ? "🔇" : "🔊"; });
+
+// Quit button: end the current run whenever the player wants
+$("quitBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  play("click");
+  const s = world.state;
+  if (s === "won" || s === "lost") return openMenu();              // run already finished
+  if (s === "ready") { cancelCountdown(); world.destroy(); world = new World(world.levelNo); return openMenu(); }
+  if (!confirm("Quit this run? Your progress so far will be saved as a lost run.")) return;
+  fishSolution = null; show("fishModal", false); stopMusic();
+  world.lose("You quit the hunt.");                                // shows lose screen + saves the run
+});
+$("quitBtn").addEventListener("pointerdown", e => e.stopPropagation()); // don't count as a swipe
 document.querySelectorAll(".toMenu").forEach(b => b.addEventListener("click", () => { play("click"); openMenu(); }));
 $("retryBtn").addEventListener("click", () => { play("click"); startLevel(world.levelNo); });
 $("nextBtn").addEventListener("click", () => { play("click"); startLevel(Math.min(3, world.levelNo + 1)); });
